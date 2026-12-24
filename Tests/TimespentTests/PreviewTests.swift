@@ -13,7 +13,7 @@ func preview() throws {
         events.append(Event(at: midnight.addingTimeInterval(hour * 3600), event: kind, steady: Int(hour * 3600) + 1_000_000,
                             battery: battery, charger: charger, app: app?.0, name: app?.1))
     }
-    let xcode = ("com.apple.Terminal", "Terminal"), safari = ("com.apple.Safari", "Safari")
+    let rex = ("com.superlogical.rex", "Rex"), safari = ("com.apple.Safari", "Safari")
     let notes = ("com.apple.Notes", "Notes"), music = ("com.apple.Music", "Music")
     let mail = ("com.apple.mail", "Mail"), calendar = ("com.apple.iCal", "Calendar")
     for (daysAgo, hours) in [(6, 5.0), (5, 7.5), (4, 9.0), (3, 6.5), (2, 10.0), (1, 8.0)] {
@@ -21,10 +21,10 @@ func preview() throws {
         add(start, .start, 95); add(start, .app, 95, safari); add(start + hours, .away, 40); add(start + hours + 1, .sleep, 38)
     }
     add(-3, .wake, 80); add(-3, .app, 80, safari); add(-0.4, .sleep, 71)
-    add(7.2, .wake, 66); add(7.2, .app, 66, mail); add(7.8, .app, 62, calendar); add(8.1, .app, 60, xcode)
-    add(9.9, .app, 45, safari); add(10.4, .away, 41); add(10.9, .app, 38, xcode); add(12.6, .sleep, 24)
-    add(13.5, .wake, 23); add(13.5, .app, 23, notes); add(13.6, .battery, 22, charger: true); add(14.3, .app, 60, xcode, charger: true)
-    add(15.4, .app, 100, music, charger: true); add(15.7, .away, 100); add(16.0, .app, 97, safari); add(17.2, .app, 86, xcode)
+    add(7.2, .wake, 66); add(7.2, .app, 66, mail); add(7.8, .app, 62, calendar); add(8.1, .app, 60, rex)
+    add(9.9, .app, 45, safari); add(10.4, .away, 41); add(10.9, .app, 38, rex); add(12.6, .sleep, 24)
+    add(13.5, .wake, 23); add(13.5, .app, 23, notes); add(13.6, .battery, 22, charger: true); add(14.3, .app, 60, rex, charger: true)
+    add(15.4, .app, 100, music, charger: true); add(15.7, .away, 100); add(16.0, .app, 97, safari); add(17.2, .app, 86, rex)
     add(18.3, .powerOff, 78); add(18.301, .quit, 78)
     var restart = events[events.count - 1]
     restart.event = .start
