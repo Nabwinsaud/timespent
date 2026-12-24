@@ -9,6 +9,9 @@ final class TimespentApp: NSObject, NSApplicationDelegate, NSPopoverDelegate {
 
     private let recorder = Recorder()
     private let popover = NSPopover()
+    /// Invisible and fixed where the icon was on opening. A menu bar that hides itself takes the icon off screen,
+    /// and a popover attached to the icon then jumps as soon as its size changes.
+    private let anchor = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
     private var item: NSStatusItem!
     private var updates: AnyCancellable?
     private var loginProblem: String?
@@ -24,6 +27,11 @@ final class TimespentApp: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         loginProblem = openAtLogin()
         popover.behavior = .transient
         popover.delegate = self
+        anchor.isOpaque = false
+        anchor.backgroundColor = .clear
+        anchor.ignoresMouseEvents = true
+        anchor.level = .statusBar
+        anchor.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
 
         // MenuBarExtra opens on a left click only; this opens on both.
         item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
@@ -40,26 +48,34 @@ final class TimespentApp: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     }
 
     @objc private func toggle() {
-        guard let button = item.button else { return }
         if popover.isShown {
             popover.performClose(nil)
         } else {
+            guard let button = item.button, let window = button.window, let view = anchor.contentView,
+                  let screen = window.screen ?? NSScreen.main else { return }
             recorder.refresh()
             // A new view each time, so it always opens on Today and costs nothing while closed.
-            let maxHeight = (button.window?.screen?.visibleFrame.height ?? 700) - 30
+            let maxHeight = screen.visibleFrame.height - 30
             let content = NSHostingController(rootView: MainView(
                 recorder: recorder, loginProblem: loginProblem, maxHeight: maxHeight))
             content.sizingOptions = .preferredContentSize
             popover.contentViewController = content
             NSApp.activate(ignoringOtherApps: true)
-            popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+            var frame = window.convertToScreen(button.convert(button.bounds, to: nil))
+            frame.origin.y = min(frame.origin.y, screen.frame.maxY - frame.height) // Already hidden: use the screen edge.
+            anchor.setFrame(frame, display: false)
+            anchor.orderFrontRegardless()
+            popover.show(relativeTo: view.bounds, of: view, preferredEdge: .minY)
             content.view.window?.makeKey()
             // Without this the day switch takes the focus and arrow keys change the day.
             content.view.window?.makeFirstResponder(nil)
         }
     }
 
-    func popoverDidClose(_ notification: Notification) { popover.contentViewController = nil }
+    func popoverDidClose(_ notification: Notification) {
+        popover.contentViewController = nil
+        anchor.orderOut(nil)
+    }
 
     private func updateItem() {
         let awake = durationText(Day(containing: recorder.now, history: recorder.history, now: recorder.now).awake)

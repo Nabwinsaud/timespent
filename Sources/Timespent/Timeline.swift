@@ -55,7 +55,9 @@ struct History {
         for (index, event) in events.enumerated() {
             let date = dates[index]
             let began = date.addingTimeInterval(-Double(event.ago ?? 0))
-            if let percent = event.battery, let charger = event.charger {
+            // macOS logs no battery level with screen changes; imported ones only repeat an older level.
+            let isStale = event.imported == true && (event.event == .screenOn || event.event == .screenOff)
+            if !isStale, let percent = event.battery, let charger = event.charger {
                 battery.append(BatteryPoint(date: date, percent: percent, charger: charger))
             }
 

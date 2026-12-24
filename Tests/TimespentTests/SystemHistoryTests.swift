@@ -34,6 +34,6 @@ private func time(_ text: String) -> Date { try! Date("2026-12-23T\(text)+05:45"
         Segment(start: time("22:00:00"), end: time("22:30:00"), state: .away),
         Segment(start: time("22:30:00"), end: time("22:40:00"), state: .active(AppID(id: "editor", name: "Editor"))),
     ])
-    #expect(history.battery.map(\.percent).prefix(4) == [59, 58, 58, 55])
-    #expect(history.battery[3].charger)
+    #expect(history.battery.map(\.percent).prefix(3) == [59, 58, 55])
+    #expect(history.battery[2].charger)
 }
