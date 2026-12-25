@@ -78,7 +78,7 @@ struct ContentView: View {
         VStack(alignment: .leading, spacing: 10) {
             reading(day)
             DayBar(day: day, hovered: $hovered)
-            HourLabels(interval: day.interval)
+            HourLabels(day: day)
             if !day.battery.isEmpty { BatteryChart(day: day, hovered: $hovered) }
         }
         Legend(day: day)
@@ -268,17 +268,17 @@ private struct HoverLine: ViewModifier {
 }
 
 private struct HourLabels: View {
-    let interval: DateInterval
+    let day: Day
 
     var body: some View {
-        HStack {
-            ForEach([0, 6, 12, 18, 24], id: \.self) { hour in
-                if hour > 0 { Spacer() }
-                Text(interval.start.addingTimeInterval(interval.duration * Double(hour) / 24), format: .dateTime.hour())
+        Canvas { context, size in
+            for mark in day.clockMarks {
+                let text = Text(mark, format: .dateTime.hour()).font(.caption).foregroundStyle(.secondary)
+                let anchor: UnitPoint = mark == day.interval.start ? .topLeading : mark == day.interval.end ? .topTrailing : .top
+                context.draw(text, at: CGPoint(x: day.position(mark) * size.width, y: 0), anchor: anchor)
             }
         }
-        .font(.caption)
-        .foregroundStyle(.secondary)
+        .frame(height: 14)
         .accessibilityHidden(true)
     }
 }

@@ -152,3 +152,14 @@ private func check(_ events: [Event], until end: Double, _ expected: [(Double, D
     attention.update(now: 95, idle: 5, videoPlaying: false, hidden: false)
     #expect(!attention.isAway)
 }
+
+@Test(arguments: [(3, 8, 23.0), (11, 1, 25.0), (12, 24, 24.0)])
+func hourLabelsFollowTheClockWhenItChanges(month: Int, day: Int, hours: Double) {
+    var losAngeles = Calendar(identifier: .gregorian)
+    losAngeles.timeZone = TimeZone(identifier: "America/Los_Angeles")!
+    let noon = losAngeles.date(from: DateComponents(year: 2026, month: month, day: day, hour: 12))!
+    let result = Day(containing: noon, history: History([], until: noon), now: noon, calendar: losAngeles)
+    #expect(result.interval.duration == hours * 3600)
+    #expect(result.clockMarks.map { losAngeles.component(.hour, from: $0) } == [0, 6, 12, 18, 0])
+    #expect(result.clockMarks.allSatisfy { losAngeles.component(.minute, from: $0) == 0 })
+}

@@ -1,7 +1,8 @@
 import Foundation
+import os
 
 /// The week of sleep, wake, screen and battery history that macOS already keeps, so a new install is not empty.
-/// The format of `pmset -g log` is undocumented: lines that look different are skipped.
+/// The format of `pmset -g log` is undocumented: lines that look different are skipped, and counted in the system log.
 enum SystemHistory {
     static func read(before end: Date) -> [Event] {
         let process = Process()
@@ -12,15 +13,21 @@ enum SystemHistory {
         guard (try? process.run()) != nil else { return [] }
         let data = output.fileHandleForReading.readDataToEndOfFile()
         process.waitUntilExit()
-        return parse(String(decoding: data, as: UTF8.self), before: end)
+        let (events, skipped) = parse(String(decoding: data, as: UTF8.self), before: end)
+        if skipped > 0 || events.isEmpty {
+            Logger(subsystem: "io.github.nabwinsaud.timespent", category: "import")
+                .warning("pmset log: \(events.count) events imported, \(skipped) sleep or wake lines not understood")
+        }
+        return events
     }
 
-    static func parse(_ text: String, before end: Date) -> [Event] {
+    static func parse(_ text: String, before end: Date) -> (events: [Event], skipped: Int) {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.dateFormat = "yyyy-MM-dd HH:mm:ss Z"
 
         var events: [Event] = []
+        var skipped = 0
         var asleep = false
         var power = Power()
         var lastLine: Substring?
@@ -31,8 +38,11 @@ enum SystemHistory {
             guard parts.count == 2, parts[0].count > 26, parts[0].hasPrefix("20") else { continue }
             defer { lastLine = parts[0] }
             let kind = parts[0].dropFirst(26).trimmingCharacters(in: .whitespaces)
-            guard ["Sleep", "Wake", "DarkWake", "Notification", "Start"].contains(kind),
-                  let date = formatter.date(from: String(parts[0].prefix(25))) else { continue }
+            guard ["Sleep", "Wake", "DarkWake", "Notification", "Start"].contains(kind) else { continue }
+            guard let date = formatter.date(from: String(parts[0].prefix(25))) else {
+                skipped += 1
+                continue
+            }
             guard date < end else { break }
             let message = parts[1]
 
@@ -44,6 +54,8 @@ enum SystemHistory {
             let before = power
             if let match = message.firstMatch(of: #/Using (AC|BATT).*?\(Charge: ?(\d+)%?\)/#.ignoresCase()) {
                 power = Power(percent: Int(match.2), charger: match.1.uppercased() == "AC")
+            } else if message.contains("Charge") || (kind == "Sleep" && !message.hasPrefix("Entering")) {
+                skipped += 1
             }
             switch kind {
             case "Sleep" where !asleep && message.hasPrefix("Entering"):
@@ -68,6 +80,6 @@ enum SystemHistory {
                 if power != before { add(.battery) }
             }
         }
-        return events
+        return (events, skipped)
     }
 }

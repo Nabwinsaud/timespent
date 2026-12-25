@@ -135,6 +135,8 @@ struct Day {
     }
 
     let interval: DateInterval
+    /// Midnight, 6, 12, 18 and midnight on the clock. Not equal quarters on a day when the clocks change.
+    let clockMarks: [Date]
     let segments: [Segment]
     let battery: [BatteryPoint]
     let apps: [AppUse]
@@ -156,6 +158,9 @@ struct Day {
             segments.insert(Segment(start: interval.start, end: recordedFrom, state: .untracked), at: 0)
         }
         self.interval = interval
+        clockMarks = [interval.start] + [6, 12, 18].compactMap {
+            calendar.date(bySettingHour: $0, minute: 0, second: 0, of: interval.start)
+        } + [interval.end]
         self.segments = segments
 
         var use: [String: AppUse] = [:]

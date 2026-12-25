@@ -19,7 +19,8 @@ private func time(_ text: String) -> Date { try! Date("2026-12-23T\(text)+05:45"
     2026-12-23 22:00:00 +0545 Notification        \tDisplay is turned off   \t
     2026-12-23 23:00:00 +0545 Notification        \tDisplay is turned on    \t
     """
-    let imported = SystemHistory.parse(log, before: time("22:30:00"))
+    let (imported, skipped) = SystemHistory.parse(log, before: time("22:30:00"))
+    #expect(skipped == 0)
     var start = Event(at: time("22:30:00"), event: .start, steady: 100)
     start.bootedAt = time("21:00:00")
     let app = Event(at: time("22:30:00"), event: .app, steady: 100, app: "editor", name: "Editor")
@@ -36,4 +37,14 @@ private func time(_ text: String) -> Date { try! Date("2026-12-23T\(text)+05:45"
     ])
     #expect(history.battery.map(\.percent).prefix(3) == [59, 58, 55])
     #expect(history.battery[2].charger)
+}
+
+@Test func countsPowerLogLinesInAnUnknownFormat() {
+    let log = """
+    2026-12-23 09:01:23 +0545 Sleep               \tGoing to sleep
+    2026-12-23T09:01:24 +0545 Sleep               \tEntering Sleep state Using Batt (Charge:59%)
+    2026-12-23 09:17:13 +0545 Wake                \tWake from Deep Idle Using BATT (Charge=58)
+    2026-12-23 09:17:14 +0545 Assertions          \tNot ours to read
+    """
+    #expect(SystemHistory.parse(log, before: time("22:30:00")).skipped == 3)
 }

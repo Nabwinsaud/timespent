@@ -3,7 +3,7 @@
 # ./build.sh install  also copy it to /Applications and open it
 set -eu
 cd "$(dirname "$0")"
-version=1.0.1
+version=1.0.2
 
 app=build/Timespent.app
 rm -rf build
